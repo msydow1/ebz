@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Zeiterfassung">
 <meta name="theme-color" content="#15171A">
 <title>Zeiterfassung</title>
-<!-- Zeiterfassung V5.0.1 · Design "Amber Editorial" -->
+<!-- Zeiterfassung V5.0.2 · Design "Amber Editorial" -->
 <!-- impeccable-disable single-font -- Nutzer wählte beim V1.2-Redesign bewusst "Inter durchgängig" (eine Familie, tabular-nums für Zeiten) -->
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -491,7 +491,7 @@ body.gross .btn{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
   <div class="view" id="view"></div>
   <div class="foot">
     <div class="foot-note">Daten bleiben nur auf diesem Gerät · alle Angaben ohne Gewähr</div>
-    <div class="foot-v">Zeiterfassung <b>V5.0.1</b></div>
+    <div class="foot-v">Zeiterfassung <b>V5.0.2</b></div>
   </div>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="Bereiche der App"></nav>
@@ -610,8 +610,11 @@ if(typeof S.unterschrift!=="string"||!S.unterschrift.startsWith("data:image/png;
    Wird einmal nach jedem Update gezeigt: Vergleich S.seenVersion gegen APP_VERSION.
    Nicht bei frischen Installationen (keine Aufträge) – ein neuer Kollege soll kein
    Changelog sehen, bevor er die App überhaupt kennt. Neue Einträge oben anfügen. */
-const APP_VERSION="5.0.1";
+const APP_VERSION="5.0.2";
 const WHATSNEW=[
+  {v:"5.0.2", t:"Ausland steht jetzt oben", items:[
+    ["Dreh im Ausland","Trägst du einen Tag ein, steht die Frage „Dienstreise ins Ausland?“ jetzt gleich oben unter dem Tagestyp. Bei „Ja“ erscheinen direkt darunter die Felder für den Grenzübertritt."]
+  ]},
   {v:"5.0.1", t:"Neues Formular für den Urlaub", items:[
     ["Urlaubsantrag","Für weitere Urlaubstage gibt es ein neues Formular. Die App füllt ab jetzt dieses neue Formular aus. Für dich ändert sich nichts, du gehst vor wie bisher."]
   ]},
@@ -2566,6 +2569,18 @@ function editDay(orderId,dayId){
     <div class="field"><label>Datum</label><input type="date" id="d_datum" value="${d.datum||""}"></div>
     ${hasDispo?`<div class="dispoinfo"><span>Laut Dispo: ${dsp.einsatz||"?"}–${dsp.ende||"?"}</span><button id="useDispo" aria-label="Zeiten laut Dispo übernehmen">übernehmen</button></div>`:""}
     <div class="field"><label>Tagestyp</label><div class="toggles typseg" id="typSeg"><button type="button" data-typ="an">Anreisetag</button><button type="button" data-typ="ort">Vor Ort</button><button type="button" data-typ="rueck">Rückreisetag</button><button type="button" data-typ="ein">Eintägig</button></div><p class="note" id="typNote"></p></div>
+    <!-- V5.0.2: Ausland steht direkt unter dem Tagestyp (Wunsch Max 28.11.2026), der Grenzübertritt klappt darunter auf. -->
+    <div class="field"><label>Dienstreise ins Ausland?</label><div class="toggles" id="albtns"><button data-a="1">Ja</button><button data-a="0">Nein</button></div></div>
+    <div id="grenzwrap" class="hidden">
+      <div class="timebox" id="grenzbox">
+        <div class="tl"><span>Grenzübertritt</span></div>
+        <div class="two">
+          <label class="tfield gfield" for="d_grenzHin"><span class="tlbl">hin</span><input type="time" id="d_grenzHin" aria-label="Grenzübertritt hin" value="${d.grenzHin||""}"><span class="gleer">nicht erfasst</span><button type="button" class="gclr" id="clrGrenzHin" aria-label="Grenze hin leeren">✕</button></label>
+          <label class="tfield gfield" for="d_grenzRueck"><span class="tlbl">zurück</span><input type="time" id="d_grenzRueck" aria-label="Grenzübertritt zurück" value="${d.grenzRueck||""}"><span class="gleer">nicht erfasst</span><button type="button" class="gclr" id="clrGrenzRueck" aria-label="Grenze zurück leeren">✕</button></label>
+        </div>
+        <p class="note">Deutschland verlassen und wieder angekommen. Steht unten im Notizfeld von PDF und Mail, nicht in der Zeitentabelle.</p>
+      </div>
+    </div>
     <div class="timebox acc"><div class="tl"><span>Einsatz</span><span class="hint">zählt für Überstunden und Nachweis</span></div>
       <div class="two">
         <label class="tfield" for="d_einsatz"><span class="tlbl">von</span><input type="time" id="d_einsatz" aria-label="Einsatz von" value="${d.einsatz||""}"></label>
@@ -2589,18 +2604,6 @@ function editDay(orderId,dayId){
     <div class="field"><label>Pause genommen?</label><div class="toggles" id="pausebtns"><button data-p="1">Ja · ${fmtMin(S.standardPause)}</button><button data-p="0">Nein</button></div></div>
     <div id="flinkbox" class="nwwrap"></div>
     <div class="calc" id="calc"></div>
-    <div class="section-h" style="margin:18px 0 8px"><h3>Dienstreise</h3></div>
-    <div class="field"><label>Ausland?</label><div class="toggles" id="albtns"><button data-a="1">Ja</button><button data-a="0">Nein</button></div></div>
-    <div id="grenzwrap" class="hidden">
-      <div class="timebox" id="grenzbox">
-        <div class="tl"><span>Grenzübertritt</span></div>
-        <div class="two">
-          <label class="tfield gfield" for="d_grenzHin"><span class="tlbl">hin</span><input type="time" id="d_grenzHin" aria-label="Grenzübertritt hin" value="${d.grenzHin||""}"><span class="gleer">nicht erfasst</span><button type="button" class="gclr" id="clrGrenzHin" aria-label="Grenze hin leeren">✕</button></label>
-          <label class="tfield gfield" for="d_grenzRueck"><span class="tlbl">zurück</span><input type="time" id="d_grenzRueck" aria-label="Grenzübertritt zurück" value="${d.grenzRueck||""}"><span class="gleer">nicht erfasst</span><button type="button" class="gclr" id="clrGrenzRueck" aria-label="Grenze zurück leeren">✕</button></label>
-        </div>
-        <p class="note">Deutschland verlassen und wieder angekommen. Steht unten im Notizfeld von PDF und Mail, nicht in der Zeitentabelle.</p>
-      </div>
-    </div>
     <div class="field" style="margin-top:14px"><label>Feiertag am Arbeitsort</label><input type="text" class="txt" id="d_feiertag" value="${esc(feiertagTag(o,d))}" placeholder="kein Feiertag">
       <p class="note">${feiertagOrt(o)==="XX"?"Für dieses Land kennt die App nur Oster- und Pfingstsonntag.":"Automatisch nach "+esc(ortLabel(feiertagOrt(o)))+"."} Leeren heißt: kein Feiertag. Für ein Land, das die App nicht kennt, trägst du den Namen selbst ein.</p></div>
     <div class="tgbox nw" id="zeitHinweis" hidden><div class="t"></div></div>

@@ -1,6 +1,6 @@
 /* Zeiterfassung Service Worker – Offline-Cache.
    Navigation: network-first (Updates kommen an) mit Zeitgrenze, Assets: cache-first. */
-const CACHE = "zeiterfassung-v5.0.1";
+const CACHE = "zeiterfassung-v5.0.2";
 const ASSETS = [
   "./",
   "manifest.json",
