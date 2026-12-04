@@ -1,6 +1,6 @@
 /* Zeiterfassung Service Worker – Offline-Cache.
    Navigation: network-first (Updates kommen an) mit Zeitgrenze, Assets: cache-first. */
-const CACHE = "zeiterfassung-v5.0.2";
+const CACHE = "zeiterfassung-v5.1.0";
 const ASSETS = [
   "./",
   "manifest.json",
@@ -22,7 +22,8 @@ const ASSETS = [
   "vendor/pdf.min.js",
   "vendor/pdf.worker.min.js",
   "vendor/jspdf.umd.min.js",
-  "vorlagen/627.jpg"
+  "vorlagen/627.jpg",
+  "vorlagen/613.dotx"
 ];
 
 self.addEventListener("install", e => {

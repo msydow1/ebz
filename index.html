@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Zeiterfassung">
 <meta name="theme-color" content="#15171A">
 <title>Zeiterfassung</title>
-<!-- Zeiterfassung V5.0.2 · Design "Amber Editorial" -->
+<!-- Zeiterfassung V5.1.0 · Design "Amber Editorial" -->
 <!-- impeccable-disable single-font -- Nutzer wählte beim V1.2-Redesign bewusst "Inter durchgängig" (eine Familie, tabular-nums für Zeiten) -->
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -155,6 +155,20 @@ body{background:var(--bg);color:var(--text);font-family:"Inter",-apple-system,sy
 .ubar .r.neg{color:var(--danger)}
 .ubar ul{margin:6px 0 0;padding-left:18px;font-size:0.765rem;color:var(--text)}
 .ubar .btn{margin:12px 0 0}
+/* Erster Antrag (V5.1): Frage vor dem Kalender, gesperrter Kalender, Zeile zum gewählten Weg, Liste der Sammelstelle. */
+.ugate{background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:16px;padding:14px 15px;margin-top:12px}
+.ugate b{display:block;font-size:0.882rem;color:var(--text-strong)}
+.ugate p{font-size:0.765rem;color:var(--text);margin:4px 0 4px;line-height:1.5}
+.ugate .btn{margin:8px 0 0}
+.ucal.zu{opacity:.35}/* gesperrt: nur die Tage, die Monatspfeile bleiben, sonst käme man im Dezember nicht ins nächste Jahr */
+.uweg{font-size:0.765rem;color:var(--muted);margin:12px 0 0;line-height:1.5}
+.uweg .linkbtn{display:inline-block;margin:0;padding:14px 6px;min-height:44px}
+.nwliste{margin:0 0 6px;padding:0;list-style:none}
+.nwliste li{display:flex;align-items:center;gap:8px;padding:2px 0 2px 2px;border-bottom:1px solid var(--line);font-size:0.824rem;color:var(--text)}
+.nwliste li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.nwliste li small{flex:none;color:var(--muted);font-size:0.706rem}
+.nwliste li button{flex:none;width:44px;height:44px;border:none;background:none;color:var(--danger);border-radius:10px;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+.nwliste li button:active{background:var(--surface-2)}
 .card .eyeline{font-size:0.647rem;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .card .toprow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .card .titel{font-weight:700;font-size:0.941rem;letter-spacing:-.3px;line-height:1.25;color:var(--text-strong);margin:0;min-width:0}
@@ -491,7 +505,7 @@ body.gross .btn{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
   <div class="view" id="view"></div>
   <div class="foot">
     <div class="foot-note">Daten bleiben nur auf diesem Gerät · alle Angaben ohne Gewähr</div>
-    <div class="foot-v">Zeiterfassung <b>V5.0.2</b></div>
+    <div class="foot-v">Zeiterfassung <b>V5.1.0</b></div>
   </div>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="Bereiche der App"></nav>
@@ -604,14 +618,21 @@ if(!(Number.isInteger(S.urlaubAnspruch)&&S.urlaubAnspruch>=1&&S.urlaubAnspruch<=
 if(typeof S.urlaubSatz!=="number"||!isFinite(S.urlaubSatz)||S.urlaubSatz<=0)S.urlaubSatz=null;
 if(typeof S.fachbereich!=="string")S.fachbereich="";
 if(typeof S.fbMail!=="string")S.fbMail="";
+S.erstWeg=erstWegeOk(S.erstWeg);
+setTimeout(()=>nachweiseAltLoeschen(new Date().getFullYear()),1500);
 if(typeof S.unterschrift!=="string"||!S.unterschrift.startsWith("data:image/png;base64,"))S.unterschrift="";
 
 /* ===== Was ist neu =====
    Wird einmal nach jedem Update gezeigt: Vergleich S.seenVersion gegen APP_VERSION.
    Nicht bei frischen Installationen (keine Aufträge) – ein neuer Kollege soll kein
    Changelog sehen, bevor er die App überhaupt kennt. Neue Einträge oben anfügen. */
-const APP_VERSION="5.0.2";
+const APP_VERSION="5.1.0";
 const WHATSNEW=[
+  {v:"5.1.0", t:"Erster Urlaubsantrag mit der App", items:[
+    ["Erster Antrag im Jahr","Den ersten Urlaubsantrag im Jahr kannst du jetzt mit der App vorbereiten. Sie füllt das Formular so weit aus, wie sie kann. Den Rest ergänzt du selbst."],
+    ["Alles an einer Stelle","Das fertige Formular und deine Nachweise legst du in der App ab, als Foto oder PDF. Mit einem Tipp gehen alle Dateien zusammen in eine Mail. Die Dateien bleiben nur auf deinem Handy."],
+    ["Kalender erst nach dem ersten Antrag","Zu Beginn eines Jahres ist der Urlaubskalender gesperrt. Die App fragt zuerst, wie du den ersten Antrag machst. Hast du ihn schon selbst geschickt und ist er genehmigt, bestätigst du das und trägst die Tage daraus ein. So stimmt dein Resturlaub."]
+  ]},
   {v:"5.0.2", t:"Ausland steht jetzt oben", items:[
     ["Dreh im Ausland","Trägst du einen Tag ein, steht die Frage „Dienstreise ins Ausland?“ jetzt gleich oben unter dem Tagestyp. Bei „Ja“ erscheinen direkt darunter die Felder für den Grenzübertritt."]
   ]},
@@ -1333,6 +1354,13 @@ function urlaubJahr(liste,jahr,anspruch,satz,ort){
 function fristBis(von){return plusTage(von,-42);}
 /* Ist im Jahr schon ein Urlaub beantragt? Den ersten Antrag (613) schickt jeder selbst, danach füllt die App die 627. */
 function erstAntragDa(liste,jahr){return liste.some(u=>u.von.slice(0,4)===String(jahr)&&(u.stand==="beantragt"||u.formular==="613"));}
+/* Erster Antrag im Jahr (V5.1, Wunsch der Kollegen 04.12.2026): Jeder sagt je Jahr, wie er ihn macht. "app" = die App füllt das
+   Formular aus und sammelt die Nachweise, "selbst" = daheim per Mail geschickt und genehmigt, die Tage werden nur nachgetragen.
+   wege = S.erstWeg, ein Objekt Jahr → Weg. Solange es keinen ersten Antrag und keinen Weg gibt, ist der Kalender gesperrt. */
+function erstWeg(wege,jahr){const w=wege&&typeof wege==="object"?wege[String(jahr)]:"";return w==="app"||w==="selbst"?w:"";}
+function kalenderGesperrt(liste,jahr,weg){return !erstAntragDa(liste,jahr)&&!weg;}
+/* Bereinigt S.erstWeg beim Start: nur Jahre aus vier Ziffern mit gültigem Weg bleiben. */
+function erstWegeOk(wege){const r={};if(wege&&typeof wege==="object"&&!Array.isArray(wege))Object.keys(wege).forEach(k=>{if(/^\d{4}$/.test(k)&&(wege[k]==="app"||wege[k]==="selbst"))r[k]=wege[k];});return r;}
 /* Nummer für den nächsten Antrag aus der App, auch im Dateinamen: Der erste Antrag ist 1, die App zählt ab 2 (Max 23.10.2026). */
 function naechsteAntragNr(liste,jahr){
   return Math.max(1,...liste.filter(u=>u.von.slice(0,4)===String(jahr)&&u.formular==="627").map(u=>u.antragNr||0))+1;
@@ -1353,24 +1381,34 @@ function einsatzAmTag(orders,von,bis){
    Urlaubstage und der nächste Schritt (text, klasse, knopf, aktion, neben). Vor dem ersten Antrag im Jahr fragt der offene Block,
    ob die Urlaube im selbst geschickten Antrag stehen, danach füllt die App aus. Die Frist kommt vom frühesten offenen Urlaub.
    Den Link „War im ersten Antrag?“ gibt es nur bei genau einem offenen Urlaub, sonst träfe er alle; dann je Zeitraum im Ändern-Sheet. */
-function antragBloecke(liste,jahr,heute,ort){
+function antragBloecke(liste,jahr,heute,ort,weg){
   const tage={};urlaubTageEinmal(liste,jahr,ort).forEach(({u,tage:t})=>{tage[u.id]=t.length;});
   const im=liste.filter(u=>u.von.slice(0,4)===String(jahr)).sort((a,b)=>a.von.localeCompare(b.von));
   const summe=us=>us.reduce((a,u)=>a+(tage[u.id]||0),0),erstDa=erstAntragDa(liste,jahr),r=[];
+  /* Erst wenn im Jahr etwas abgeschickt ist, gibt es weitere Anträge. Ein nur ausgefülltes Formular 613 reicht dafür nicht (V5.1). */
+  const erstRaus=im.some(u=>u.stand==="beantragt");
   const offen=im.filter(u=>u.stand==="geplant"&&!u.ausgefuelltAm);
   if(offen.length){const f=fristBis(offen[0].von),vorbei=heute>f,eins=offen.length===1;
     const b={art:"offen",nr:0,titel:"Noch nicht beantragt",urlaube:offen,tage:summe(offen),klasse:vorbei?"warn":"",neben:null};
     /* Den ersten Antrag (613) mit Unterlagen schickt jeder selbst, die App weist nur darauf hin, ohne Frist (Max 24.10.2026, V4.7.1). */
-    if(!erstDa)Object.assign(b,{text:"Den ersten Antrag im Jahr schickst du selbst mit deinen Unterlagen. Schon abgeschickt?",klasse:"",knopf:"Ja, abgeschickt",aktion:"erst"});
+    /* Ab V5.1 je nach Weg (erstWeg): mit der App vorbereiten oder als selbst geschickt nachtragen. Ohne Weg wie bisher. */
+    if(!erstDa&&weg==="app")Object.assign(b,{text:"Das ist dein erster Antrag im Jahr. Die App füllt das Formular aus, du legst deine Nachweise dazu.",klasse:"",knopf:"Ersten Antrag vorbereiten",aktion:"erstapp"});
+    else if(!erstDa&&weg==="selbst")Object.assign(b,{text:"Standen diese Tage im ersten Antrag, den du selbst geschickt hast?",klasse:"",knopf:"Ja, im ersten Antrag",aktion:"erst"});
+    else if(!erstDa)Object.assign(b,{text:"Den ersten Antrag im Jahr schickst du selbst mit deinen Unterlagen. Schon abgeschickt?",klasse:"",knopf:"Ja, abgeschickt",aktion:"erst"});
+    else if(!erstRaus)Object.assign(b,{text:"Schick zuerst deinen ersten Antrag ab. Diese Tage beantragst du danach.",klasse:"",knopf:"",aktion:""});
     else Object.assign(b,{text:vorbei?"Die 6-Wochen-Frist ist vorbei. Schick den Antrag so schnell wie möglich.":"Noch nicht beantragt. Abschicken bis "+datumLesbar(f)+".",
-      knopf:"Antrag ausfüllen lassen",aktion:"antrag",neben:eins?{text:"War im ersten Antrag? Ja, abgeschickt",aktion:"erst"}:null});
+      knopf:"Antrag ausfüllen lassen",aktion:"antrag",
+      /* Beim selbst geschickten ersten Antrag auch für mehrere Zeiträume, sonst ließen sich weitere Tage daraus nur einzeln nachtragen. */
+      neben:weg==="selbst"?{text:eins?"War im ersten Antrag? Ja, abgeschickt":"Waren im ersten Antrag? Ja, abgeschickt",aktion:"erst"}:eins?{text:"War im ersten Antrag? Ja, abgeschickt",aktion:"erst"}:null});
     r.push(b);}
   const gruppen=(art,pass)=>{const m=new Map();im.filter(pass).forEach(u=>{const k=u.antragNr||0;if(!m.has(k))m.set(k,[]);m.get(k).push(u);});
     return [...m.entries()].sort((a,b)=>a[0]-b[0]).map(([nr,us])=>({art,nr,titel:nr?"Antrag "+nr:"Antrag",urlaube:us,tage:summe(us)}));};
   gruppen("ausgefuellt",u=>u.stand==="geplant"&&!!u.ausgefuelltAm).forEach(b=>{const am=b.urlaube.map(u=>u.ausgefuelltAm).sort()[0];
-    r.push(Object.assign(b,{text:"Ausgefüllt am "+datumLesbar(am)+". Unterschreiben, vom Fachbereich gegenzeichnen lassen und abschicken.",klasse:"",knopf:"Abgeschickt? Hier tippen",aktion:"beantragt",neben:null}));});
+    r.push(Object.assign(b,{text:"Ausgefüllt am "+datumLesbar(am)+". Unterschreiben, vom Fachbereich gegenzeichnen lassen und abschicken.",klasse:"",knopf:"Abgeschickt? Hier tippen",aktion:"beantragt",
+      neben:b.urlaube.some(u=>u.formular==="613")?{text:"Formular und Nachweise noch einmal öffnen",aktion:"erstapp"}:null}));});
   gruppen("beantragt",u=>u.stand==="beantragt").forEach(b=>{const am=b.urlaube.map(u=>u.beantragtAm).filter(Boolean).sort()[0];
-    r.push(Object.assign(b,{text:am?"Abgeschickt am "+datumLesbar(am)+".":"Abgeschickt.",klasse:"ok",knopf:"",aktion:"",neben:null}));});
+    r.push(Object.assign(b,{text:am?"Abgeschickt am "+datumLesbar(am)+".":"Abgeschickt.",klasse:"ok",knopf:"",aktion:"",
+      neben:b.urlaube.some(u=>u.formular==="613"&&u.ausgefuelltAm)?{text:"Abgelegte Dateien ansehen",aktion:"erstapp"}:null}));});
   return r;
 }
 /* Einen Urlaubstag herausnehmen, etwa wenn das ZDF ihn ablehnt: am Rand wird der Urlaub kürzer, in der Mitte zwei Teile, der zweite
@@ -1484,7 +1522,23 @@ function antragWerte(jahr,zeilen,p,heute,ort){
   w[1]=String(jahr);w[2]=nameFormular(p.absender);w[3]=String(p.fachbereich||"").trim()||undefined;w[19]=urDatum(heute);
   return w;
 }
-/* Vorlage 627 (Bytes) → fertige Word-Datei (Bytes). */
+/* Felder des ersten Antrags (613, V5.1 wieder da): 1 Name, 3 Fachbereich, 7 Jahr, 8 bis 22 die fünf Zeilen, 23 und 42 Datum.
+   Anschrift, Telefon, Mail und Seite 2 mit den Angaben zum Einkommen füllt jeder selbst in Word aus. */
+function werte613(w){const r=[];r[1]=w[2];r[3]=w[3];r[7]=w[1];for(let i=0;i<15;i++)r[8+i]=w[4+i];r[23]=w[19];r[42]=w[19];return r;}
+/* Mail zum ersten Antrag. n > 0: Es hängen Dateien an. Ohne Zahl, weil ein Formular aus zwei Fotos sonst falsch zählt. */
+function erstMailText(jahr,zeilen,name,n){
+  return "Hallo,\n\nanbei mein erster Urlaubsantrag für "+jahr+" ("+aufzaehlung(zeilen.map(u=>zeitraumLesbar(u.von,u.bis)))+")"+
+    (n>0?" mit meinen Nachweisen":"")+", mit der Bitte um Unterschrift und Weiterleitung an Freie-Mitarbeiter-3.Kreis-Urlaub@zdf.de.\n\nMit freundlichen Grüßen"+(String(name||"").trim()?"\n"+String(name).trim():"");
+}
+/* Eindeutiger Name in der Sammelstelle: Kamerafotos heißen auf dem iPhone alle „image.jpg“. Aus dem zweiten wird „image 2.jpg“. */
+function nameEindeutig(name,vorhandene){
+  const n=String(name||"Datei").replace(/[\/\\:]/g,"-").trim()||"Datei",da=new Set(vorhandene);if(!da.has(n))return n;
+  const i=n.lastIndexOf("."),stamm=i>0?n.slice(0,i):n,end=i>0?n.slice(i):"";
+  for(let k=2;;k++){const t=stamm+" "+k+end;if(!da.has(t))return t;}
+}
+/* Dateigröße lesbar: 340 KB, 2,4 MB. */
+function groesseLesbar(b){const n=+b||0;return n<1048576?Math.max(1,Math.round(n/1024))+" KB":(Math.round(n/104857.6)/10).toString().replace(".",",")+" MB";}
+/* Vorlage 627 oder 613 (Bytes) → fertige Word-Datei (Bytes). */
 /* Mail an die Teamleitung zum Antrag als PDF (V4.7, Text von Max 24.10.2026). */
 function antragMailText(jahr,zeilen,name){
   return "Hallo,\n\nanbei mein Urlaubsantrag für "+aufzaehlung(zeilen.map(u=>zeitraumLesbar(u.von,u.bis)))+" "+jahr+
@@ -1496,10 +1550,10 @@ function antragMailText(jahr,zeilen,name){
    name: der Name rechts neben der Unterschriftszeile (REF-Feld), sig: Fläche für die Unterschrift über der Zeile. */
 const F627={1:[359.4,146.2],2:[187,256.2],3:[187,281.4],19:[131.3,548.5],20:[237.6,666.3],name:[420.8,565.3],
   zx:[74.6,205.7,333.4],zy:[373,393,412.6,432.6,452.5],sig:[305,524,120,40]};
-async function antragDocx(vorlageBytes,jahr,zeilen,p,heute,ort){
+async function antragDocx(vorlageBytes,jahr,zeilen,p,heute,ort,form){
   const z=await zipLesen(vorlageBytes),td=new TextDecoder(),te=new TextEncoder(),w=antragWerte(jahr,zeilen,p,heute,ort);
   z.forEach(e=>{
-    if(e.name==="word/document.xml")e.data=te.encode(refFuellen(vorlageFuellen(td.decode(e.data),w),"Name",nameFormular(p.absender)));
+    if(e.name==="word/document.xml")e.data=te.encode(refFuellen(vorlageFuellen(td.decode(e.data),form==="613"?werte613(w):w),"Name",nameFormular(p.absender)));
     else if(/^word\/(header|footer)\d*\.xml$/.test(e.name))e.data=te.encode(refFuellen(td.decode(e.data),"Name",nameFormular(p.absender)));
     else if(e.name==="[Content_Types].xml")e.data=te.encode(alsDokument(td.decode(e.data)));
   });
@@ -2182,13 +2236,21 @@ function renderUrlaub(){
   if(state.urlaubJahr!==hj&&state.urlaubJahr!==hj+1)state.urlaubJahr=hj;
   const jahr=state.urlaubJahr;
   const j=urlaubJahr(DB.urlaub,jahr,S.urlaubAnspruch,S.urlaubSatz,ort);
-  const bl=antragBloecke(DB.urlaub,jahr,heute,ort),frei=Math.max(j.frei,0);
+  /* Erster Antrag (V5.1): Weg je Jahr, ohne Weg und ohne ersten Antrag ist der Kalender gesperrt. */
+  const weg=erstWeg(S.erstWeg,jahr),zu=kalenderGesperrt(DB.urlaub,jahr,weg),erstOffen=!erstAntragDa(DB.urlaub,jahr);
+  const bl=antragBloecke(DB.urlaub,jahr,heute,ort,weg),frei=Math.max(j.frei,0);
   let h=`<div class="pagehead"><div class="eyebrow">${esc(headEyebrow())}</div><div class="display">Urlaub</div></div>`;
   h+=`<div class="hero"><div class="l">Du hast ${jahr} noch</div><div class="n" id="uFreiN">${frei} ${frei===1?"Tag":"Tage"}</div><div class="hsub tap" id="uSub">von ${S.urlaubAnspruch} ${S.urlaubAnspruch===1?"Urlaubstag":"Urlaubstagen"} frei · <button class="ausn" id="uAusn" aria-expanded="false">Ausnahmen</button></div>
     <div class="hsub neg" id="uMehr"></div>
     <div class="hausn" id="uAusnT" hidden>Nicht beantragter Urlaub verfällt am 31. Dezember. Ohne eigene Schuld am Antrag gehindert: bis 31. März nachholen. Übertragung ins neue Jahr nur aus dringenden Gründen mit Genehmigung, dann Urlaub bis 30. April nehmen.</div></div>`;
   /* Vergütung als ruhige Zeile unter dem Kasten, damit er so hoch bleibt wie in Statistik und Verdienst. */
   h+=j.verguetung!=null?`<p class="note">Vergütung ungefähr ${esc(fmtEur(j.verguetung))}</p>`:`<button class="linkbtn left" id="uSatz">Betrag je Urlaubstag eintragen ›</button>`;
+  if(zu)h+=`<div class="ugate"><b>Zuerst der erste Antrag für ${jahr}</b>
+    <p>Den ersten Urlaubsantrag im Jahr stellst du mit deinen Nachweisen. Erst danach trägst du Urlaub ein. Wie machst du ihn?</p>
+    <button class="btn" id="uWegApp">Mit der App vorbereiten</button>
+    <button class="btn ghost" id="uWegSelbst">Schon selbst geschickt und genehmigt</button></div>`;
+  else if(erstOffen)h+=`<p class="uweg">${weg==="app"?"Erster Antrag "+jahr+": Du bereitest ihn mit der App vor. Wähl im Kalender die Tage aus."
+    :"Erster Antrag "+jahr+": selbst geschickt und genehmigt. Wähl im Kalender alle Tage aus, die darin standen, auch in anderen Monaten, und trag sie zusammen ein. So stimmt dein Resturlaub."}<button class="linkbtn" id="uWegNeu">Ändern</button></p>`;
   h+=`<div id="uKal"></div>`;
   /* Ein Block je Antrag (V4.5.1): Zeiträume als Links zum Ändern, ein Knopf für den nächsten Schritt des ganzen Antrags. */
   if(!bl.length)h+=`<div class="empty"><p>Noch kein Urlaub für ${jahr} eingetragen.</p></div>`;
@@ -2203,6 +2265,10 @@ function renderUrlaub(){
   view.innerHTML=h;
   urlaubTippKalender(jahr,ort,j,heute);
   const us=document.getElementById("uSatz");if(us)us.onclick=()=>openSettings("urlaub");
+  const wegSetzen=w=>{const y=window.scrollY;if(w)S.erstWeg[String(jahr)]=w;else delete S.erstWeg[String(jahr)];persist();render();window.scrollTo(0,y);};
+  const wa=document.getElementById("uWegApp");if(wa)wa.onclick=()=>wegSetzen("app");
+  const ws=document.getElementById("uWegSelbst");if(ws)ws.onclick=()=>askConfirm("Hast du den ersten Urlaubsantrag für "+jahr+" selbst abgeschickt, und ist er genehmigt? Dann trägst du gleich die Tage daraus ein.",()=>wegSetzen("selbst"),"Bestätigen","go");
+  const wn=document.getElementById("uWegNeu");if(wn)wn.onclick=()=>wegSetzen("");
   const ua=document.getElementById("uAusn");ua.onclick=()=>{const t=document.getElementById("uAusnT");t.hidden=!t.hidden;ua.setAttribute("aria-expanded",String(!t.hidden));};
   const ui=document.getElementById("uIcs");if(ui)ui.onclick=()=>urlaubKalender(jahr);
   view.querySelectorAll("[data-urlaub]").forEach(c=>c.onclick=()=>openUrlaub(DB.urlaub.find(u=>u.id===c.dataset.urlaub),jahr));
@@ -2217,6 +2283,9 @@ function renderUrlaub(){
 function urlaubTippKalender(jahr,ort,j,heute){
   if(state.urlaubKalJahr!==jahr){state.urlaubKalJahr=jahr;state.urlaubAuswahl=new Set();state.urlaubMonat=String(jahr)===heute.slice(0,4)?+heute.slice(5,7):1;}
   const sel=state.urlaubAuswahl,kal=document.getElementById("uKal"),A=S.urlaubAnspruch;
+  /* Selbst geschickter erster Antrag (V5.1): Die gewählten Tage zählen sofort als Antrag 1, abgeschickt. */
+  const erstNach=erstWeg(S.erstWeg,jahr)==="selbst"&&!erstAntragDa(DB.urlaub,jahr),zu=kalenderGesperrt(DB.urlaub,jahr,erstWeg(S.erstWeg,jahr));
+  if(zu)state.urlaubAuswahl.clear();
   /* Tage, die inzwischen Urlaub sind (z. B. über das Sheet eingetragen), fallen aus der Auswahl. */
   const schon=new Set(DB.urlaub.filter(u=>u.von.slice(0,4)===String(jahr)).flatMap(u=>urlaubTageListe(u.von,u.bis,ort)));
   [...sel].forEach(d=>{if(schon.has(d)||d.slice(0,4)!==String(jahr))sel.delete(d);});
@@ -2224,19 +2293,19 @@ function urlaubTippKalender(jahr,ort,j,heute){
     const m=state.urlaubMonat,tage=monatTage(jahr,m,ort,DB.urlaub,DB.orders),mn=UR_MON[m-1];
     const hj=+heute.slice(0,4),erster=jahr===hj&&m===1,letzter=jahr===hj+1&&m===12;
     let k=`<div class="umon"><button class="iconbtn" id="uMPrev" aria-label="Monat zurück"${erster?" disabled":""}>‹</button><b>${mn} ${jahr}</b><button class="iconbtn" id="uMNext" aria-label="Monat vor"${letzter?" disabled":""}>›</button></div>
-      <div class="ucal" role="group" aria-label="Urlaubstage im ${mn}">${["Mo","Di","Mi","Do","Fr","Sa","So"].map(d=>`<i aria-hidden="true">${d}</i>`).join("")}${"<span></span>".repeat(monatVersatz(jahr,m))}`;
+      <div class="ucal${zu?" zu":""}" role="group" aria-label="Urlaubstage im ${mn}${zu?", gesperrt bis zum ersten Antrag":""}">${["Mo","Di","Mi","Do","Fr","Sa","So"].map(d=>`<i aria-hidden="true">${d}</i>`).join("")}${"<span></span>".repeat(monatVersatz(jahr,m))}`;
     tage.forEach(t=>{const an=t.art==="frei"&&sel.has(t.datum);
       const kl=[t.art==="we"?"gr":t.art==="ft"?"ft":t.art==="urlaub"?"has":an?"sel":"",t.einsatz?"ein":""].filter(Boolean).join(" ");
       const lab=datumLesbar(t.datum)+(t.art==="we"?", Wochenende":t.art==="ft"?", "+t.name:t.art==="urlaub"?", schon eingetragen":"")+(t.einsatz?", Einsatz":"");
-      k+=`<button type="button"${kl?` class="${kl}"`:""} data-tag="${t.datum}"${t.art==="frei"?` aria-pressed="${an}"`:t.art==="urlaub"?"":" disabled"} aria-label="${esc(lab)}"${t.art==="ft"?` title="${esc(t.name)}"`:""}>${+t.datum.slice(8)}</button>`;});
+      k+=`<button type="button"${kl?` class="${kl}"`:""} data-tag="${t.datum}"${zu?" disabled":t.art==="frei"?` aria-pressed="${an}"`:t.art==="urlaub"?"":" disabled"} aria-label="${esc(lab)}"${t.art==="ft"?` title="${esc(t.name)}"`:""}>${+t.datum.slice(8)}</button>`;});
     k+=`</div><div class="uleg"><span><u class="has"></u>schon eingetragen</span><span><u class="sel"></u>ausgewählt</span><span><u class="ein"></u>Einsatz</span><span>grau: Wochenende, Feiertag</span></div>`;
     const n=sel.size,rest=j.frei-n,z=auswahlZeitraeume(sel,ort);
     k+=`<div class="ubar">`+(n?`<div class="z">${n} ${n===1?"Urlaubstag":"Urlaubstage"} ausgewählt</div>`
       +(rest>0?`<div class="r">Danach hast du noch ${rest} von ${A} ${A===1?"Tag":"Tagen"} frei.</div>`
         :rest===0?`<div class="r">Danach ist dein Urlaub für ${jahr} aufgebraucht.</div>`
         :`<div class="r neg">${rest===-1?"Das ist 1 Tag":"Das sind "+(-rest)+" Tage"} mehr als dein Anspruch.</div>`)
-      +`<ul>${z.map(x=>`<li>${esc(zeitraumLesbar(x.von,x.bis))} · ${x.tage} ${x.tage===1?"Tag":"Tage"}</li>`).join("")}</ul><button class="btn" id="uEin">Als Urlaub eintragen</button>`
-      :`<div class="r">Tage antippen zum Eintragen, eingetragene antippen zum Löschen.</div>`)+`</div>`;
+      +`<ul>${z.map(x=>`<li>${esc(zeitraumLesbar(x.von,x.bis))} · ${x.tage} ${x.tage===1?"Tag":"Tage"}</li>`).join("")}</ul><button class="btn" id="uEin">${erstNach?"Als Tage aus dem ersten Antrag eintragen":"Als Urlaub eintragen"}</button>`
+      :`<div class="r">${zu?"Der Kalender ist gesperrt, bis du oben gewählt hast, wie du den ersten Antrag machst.":"Tage antippen zum Eintragen, eingetragene antippen zum Löschen."}</div>`)+`</div>`;
     kal.innerHTML=k;
     /* Große Zahl, Satz über dem Anspruch und Verfall-Hinweis rechnen mit der Auswahl mit (Schlussprüfung 23.10.2026). */
     const f=Math.max(rest,0);document.getElementById("uFreiN").textContent=f+" "+(f===1?"Tag":"Tage");
@@ -2253,8 +2322,9 @@ function urlaubTippKalender(jahr,ort,j,heute){
         return mitRueckgaengig("Urlaubstag gelöscht",()=>{DB.urlaub=DB.urlaub.filter(x=>x!==u).concat(tagHerausnehmen(u,d,ort,uid()));});}
       sel.has(d)?sel.delete(d):sel.add(d);zeichnen("tag:"+d);});
     const ein=document.getElementById("uEin");
-    if(ein)ein.onclick=()=>{z.forEach(x=>DB.urlaub.push({id:uid(),von:x.von,bis:x.bis,stand:"geplant",formular:"",ausgefuelltAm:"",beantragtAm:"",antragId:"",antragNr:0}));
-      sel.clear();persist();const y=window.scrollY;render();window.scrollTo(0,y);toast("Urlaub eingetragen");};
+    if(ein)ein.onclick=()=>{z.forEach(x=>DB.urlaub.push(erstNach?{id:uid(),von:x.von,bis:x.bis,stand:"beantragt",formular:"613",ausgefuelltAm:"",beantragtAm:heute,antragId:"",antragNr:1}
+        :{id:uid(),von:x.von,bis:x.bis,stand:"geplant",formular:"",ausgefuelltAm:"",beantragtAm:"",antragId:"",antragNr:0}));
+      sel.clear();persist();const y=window.scrollY;render();window.scrollTo(0,y);toast(erstNach?"Tage aus dem ersten Antrag eingetragen":"Urlaub eingetragen");};
     /* Fokus bleibt auf dem getippten Knopf (Tastatur, VoiceOver). Ist ein Pfeil am Rand gesperrt, auf den anderen. */
     if(fokus){let el=fokus.startsWith("tag:")?kal.querySelector(`[data-tag="${fokus.slice(4)}"]`):document.getElementById(fokus);
       if(el&&el.disabled)el=document.getElementById(fokus==="uMPrev"?"uMNext":"uMPrev");if(el)el.focus({preventScroll:true});}
@@ -2316,11 +2386,15 @@ function openUrlaub(u,jahr){
 function urlaubAktion(aktion,ids,jahr){
   const us=DB.urlaub.filter(o=>ids.includes(o.id));if(!us.length)return;
   if(aktion==="antrag")return urlaubAntrag(jahr);
+  if(aktion==="erstapp")return openErstantrag(jahr);
   const am=isoLocal(new Date());
   if(aktion==="erst")us.forEach(u=>Object.assign(u,{stand:"beantragt",formular:"613",antragNr:1,beantragtAm:am}));
   else if(aktion==="beantragt")us.forEach(u=>Object.assign(u,{stand:"beantragt",beantragtAm:am}));
   else return;
   persist();render();
+  /* Erster Antrag aus der App ist raus: fragen, ob die abgelegten Dateien vom Handy sollen (Prüfung 04.12.2026). */
+  if(aktion==="beantragt"&&us.some(u=>u.formular==="613"))nachweiseLaden(jahr).then(a=>{if(a.length)askConfirm("Dein erster Antrag ist abgeschickt. Sollen die "+(a.length===1?"abgelegte Datei":a.length+" abgelegten Dateien")+" jetzt vom Handy gelöscht werden?",
+    ()=>nachweiseJahrLoeschen(jahr).then(()=>toast("Abgelegte Dateien gelöscht")),"Löschen");},()=>{});
 }
 /* Datei über das Teilen-Menü weitergeben. Muss direkt im Tipp laufen (iOS will eine frische Geste, kein await davor).
    ok() kommt nur nach dem Teilen oder, wenn das Gerät Dateien nicht teilen kann, nach dem Download. Bricht man ab, passiert nichts.
@@ -2354,7 +2428,7 @@ async function urlaubAntrag(jahr){
   const gruppen=antragZeilen(DB.urlaub,jahr);if(!gruppen.length)return;
   const heute=isoLocal(new Date()),p={absender:S.absender,fachbereich:S.fachbereich},dateien=[],nr0=naechsteAntragNr(DB.urlaub,jahr);
   /* Den ersten Antrag schickt jeder selbst (V4.7.1). Weitere (627) kommen als PDF mit der gespeicherten Unterschrift (V4.7). */
-  if(!erstAntragDa(DB.urlaub,jahr))return toast("Den ersten Antrag im Jahr schickst du selbst. Tipp danach auf „Ja, abgeschickt“.");
+  if(!DB.urlaub.some(u=>u.von.slice(0,4)===String(jahr)&&u.stand==="beantragt"))return toast("Schick zuerst deinen ersten Antrag im Jahr ab. Danach füllt die App weitere Anträge aus.");
   if(!S.unterschrift){toast("Für den Antrag fehlt deine Unterschrift. Unterschreib einmal unter Urlaub und Antrag.");return openSettings("urlaub");}
   try{
     const r=await fetch("vorlagen/627.jpg");if(!r.ok)throw new Error("Vorlage 627.jpg: "+r.status);
@@ -2380,6 +2454,88 @@ async function urlaubAntrag(jahr){
       {text:antragMailText(jahr,d.zeilen,S.absender)});};
     document.getElementById("uTeilNein").onclick=closeSheet;};
   bereit(0);
+}
+/* Sammelstelle für den ersten Antrag (V5.1, Wunsch der Kollegen 04.12.2026): Dateien liegen in IndexedDB, nur auf diesem Gerät.
+   Nicht im Backup: localStorage wäre zu klein, und Einkommensnachweise gehören nicht in eine Datei, die man weitergibt. */
+function dateiDB(){return new Promise((ok,nein)=>{if(!window.indexedDB)return nein(new Error("kein IndexedDB"));
+  const r=indexedDB.open("zeiterfassung_dateien",1);r.onupgradeneeded=()=>r.result.createObjectStore("nachweise",{keyPath:"id"});
+  r.onsuccess=()=>ok(r.result);r.onerror=()=>nein(r.error);});}
+function dateiTx(modus,tun){return dateiDB().then(db=>new Promise((ok,nein)=>{const tx=db.transaction("nachweise",modus),q=tun(tx.objectStore("nachweise"));
+  tx.oncomplete=()=>{db.close();ok(q&&q.result);};tx.onerror=tx.onabort=()=>{db.close();nein(tx.error);};}));}
+function nachweiseLaden(jahr){return dateiTx("readonly",st=>st.getAll()).then(a=>(a||[]).filter(x=>x.jahr===jahr).sort((x,y)=>x.am-y.am));}
+function nachweisSpeichern(x){return dateiTx("readwrite",st=>st.put(x));}
+function nachweisLoeschen(id){return dateiTx("readwrite",st=>st.delete(id));}
+/* true, wenn danach nichts mehr liegt. Ohne IndexedDB kann nichts liegen. */
+function nachweiseAlleLoeschen(){if(!window.indexedDB)return Promise.resolve(true);return dateiTx("readwrite",st=>st.clear()).then(()=>true,()=>false);}
+function nachweiseJahrLoeschen(jahr){return nachweiseLaden(jahr).then(a=>dateiTx("readwrite",st=>{a.forEach(x=>st.delete(x.id));}));}
+/* Beim Start: Dateien aus vergangenen Jahren räumt die App still weg, dorthin führt kein Weg mehr. */
+function nachweiseAltLoeschen(hj){if(!window.indexedDB)return;dateiTx("readonly",st=>st.getAll()).then(a=>{const alt=(a||[]).filter(x=>!(x.jahr>=hj));
+  if(alt.length)return dateiTx("readwrite",st=>{alt.forEach(x=>st.delete(x.id));});}).catch(()=>{});}
+const NACHWEIS_MAX=15*1048576;
+/* Erster Antrag im Jahr mit der App: 1 Formular 613 holen (Seite 1 ausgefüllt, Word), 2 fertiges Formular und Nachweise ablegen,
+   3 alles zusammen teilen. Das Formular wird vor dem Tipp gebaut, die Dateien liegen schon im Speicher: Teilen braucht den frischen Tipp. */
+async function openErstantrag(jahr){
+  if(!nameFormular(S.absender).includes(",")){toast("Für den Antrag brauchst du Vor- und Nachnamen. Trag beide unter Einstellungen › Vertragsdaten ein.");return openSettings("vertrag");}
+  const ort=urlaubOrt(S.feiertagOrt),heute=isoLocal(new Date());
+  /* fertig = Urlaube, für die das Formular schon geholt wurde, auch wenn der Antrag inzwischen abgeschickt ist (dann nur noch Dateien ansehen). */
+  const fertig=DB.urlaub.filter(u=>u.von.slice(0,4)===String(jahr)&&u.formular==="613"&&u.ausgefuelltAm).sort((a,b)=>a.von.localeCompare(b.von));
+  const offen=antragZeilen(DB.urlaub,jahr),zeilen=fertig.length?fertig:(offen[0]||[]);
+  if(!zeilen.length)return toast("Wähl zuerst im Kalender die Urlaubstage für den ersten Antrag aus.");
+  const zt=aufzaehlung(zeilen.map(u=>zeitraumLesbar(u.von,u.bis))),mehr=!fertig.length&&offen.length>1;
+  const wer=S.fbMail?esc(S.fbMail):"deine Teamleitung im Fachbereich";
+  openSheet(`<h3>Erster Antrag ${jahr}</h3>
+    <p class="note" style="margin:-8px 0 16px">Hier sammelst du alles für den ersten Urlaubsantrag im Jahr und schickst es zusammen ab.</p>
+    <div class="section-h"><h3>1 · Formular holen</h3></div>
+    <p class="uhinweis">Die App trägt deinen Namen, ${clean(S.fachbereich)?"den Fachbereich, ":""}das Jahr und ${zeilen.length===1?"deinen Zeitraum":"deine "+zeilen.length+" Zeiträume"} ein: ${esc(zt)} ${jahr}. ${clean(S.fachbereich)?"":"Den Fachbereich, "}Anschrift, Telefon und Seite 2 mit den Angaben zu deinem Einkommen ergänzt du selbst in der Datei. Danach unterschreiben.${mehr?" Mehr als fünf Zeiträume passen nicht ins Formular, die übrigen kommen in einen weiteren Antrag.":""}</p>
+    <button class="btn ghost" id="eaForm" disabled>${ICON_SHARE}Formular holen</button>
+    <div class="section-h"><h3>2 · Alles ablegen</h3></div>
+    <p class="uhinweis">Leg hier das fertig ausgefüllte Formular und deine Nachweise ab, als Foto oder PDF.</p>
+    <ul class="nwliste" id="nwListe"></ul>
+    <p class="note" id="nwLeer">Noch nichts abgelegt.</p>
+    <button class="btn ghost" id="nwPlus">Datei hinzufügen</button>
+    <input type="file" id="nwDatei" accept="image/*,application/pdf,.doc,.docx" multiple hidden aria-label="Datei für den ersten Antrag auswählen">
+    <p class="note">Die Dateien liegen nur auf diesem Gerät. Sie stehen nicht im Backup.</p>
+    <div class="section-h"><h3>3 · Abschicken</h3></div>
+    <p class="uhinweis">Tipp auf „Alles teilen“ und wähl Mail an ${wer}. Alle abgelegten Dateien hängen dann an der Mail. Den Text dazu legt die App in die Zwischenablage, du fügst ihn in die Mail ein.</p>
+    <button class="btn" id="eaTeil" disabled>${ICON_SHARE}Alles teilen</button>
+    <button class="btn ghost" id="eaZu" data-zu style="margin-bottom:0">Schließen</button>`);
+  const g=id=>document.getElementById(id);
+  g("eaZu").onclick=closeSheet;
+  let dateien=[],kaputt=false;
+  const malen=()=>{if(!g("nwListe"))return;
+    g("nwListe").innerHTML=dateien.map(x=>`<li><span>${esc(x.name)}</span><small>${groesseLesbar(x.groesse)}</small><button type="button" data-nw="${esc(x.id)}" aria-label="${esc(x.name)} entfernen">${ICON_TRASH}</button></li>`).join("");
+    g("nwLeer").hidden=dateien.length>0;g("nwLeer").textContent=kaputt?"Auf diesem Gerät lässt sich hier nichts ablegen. Häng die Dateien in der Mail selbst an.":"Noch nichts abgelegt.";
+    g("eaTeil").disabled=!dateien.length;g("nwPlus").disabled=kaputt;
+    g("nwListe").querySelectorAll("[data-nw]").forEach(b=>b.onclick=()=>nachweisLoeschen(b.dataset.nw).then(laden,laden));};
+  const laden=()=>nachweiseLaden(jahr).then(a=>{dateien=a;malen();},()=>{kaputt=true;dateien=[];malen();});
+  g("nwPlus").onclick=()=>g("nwDatei").click();
+  g("nwDatei").onchange=async e=>{const fs=[...e.target.files];e.target.value="";let zuGross=0,nichtGegangen=0;const namen=dateien.map(x=>x.name);
+    for(const f of fs){if(f.size>NACHWEIS_MAX){zuGross++;continue;}
+      const name=nameEindeutig(f.name,namen);
+      try{await nachweisSpeichern({id:uid(),jahr,name,typ:f.type||"application/octet-stream",groesse:f.size,am:Date.now(),blob:f});namen.push(name);}catch(err){console.warn(err);nichtGegangen++;}}
+    await laden();if(nichtGegangen)toast(nichtGegangen===1?"Eine Datei ließ sich nicht ablegen. Vielleicht ist der Speicher voll. Häng sie in der Mail selbst an.":nichtGegangen+" Dateien ließen sich nicht ablegen. Vielleicht ist der Speicher voll. Häng sie in der Mail selbst an.");
+    else if(zuGross)toast(zuGross===1?"Eine Datei ist größer als 15 MB und wurde nicht abgelegt.":zuGross+" Dateien sind größer als 15 MB und wurden nicht abgelegt.");};
+  laden();/* nicht abwarten: Das Formular braucht die Sammelstelle nicht */
+  /* Formular bauen, dann erst den Knopf freigeben. */
+  let formular=null;
+  try{const r=await fetch("vorlagen/613.dotx");if(!r.ok)throw new Error("Vorlage 613: "+r.status);
+    formular=new Blob([await antragDocx(new Uint8Array(await r.arrayBuffer()),jahr,zeilen,{absender:S.absender,fachbereich:S.fachbereich},heute,ort,"613")],{type:DOCX_TYP});
+    if(g("eaForm"))g("eaForm").disabled=false;
+  }catch(err){console.error(err);toast("Das Formular ließ sich nicht erstellen. Öffne die App einmal mit Netz und versuch es noch einmal.");}
+  if(!g("eaForm"))return;
+  /* Wie beim weiteren Antrag: erst nach dem Teilen gelten die Urlaube als ausgefüllt, Antrag 1. Auch nach „Alles teilen“,
+     falls jemand ein eigenes Formular abgelegt und Schritt 1 ausgelassen hat. */
+  const merken=()=>{if(zeilen.some(u=>!u.ausgefuelltAm)){const id=uid();zeilen.forEach(u=>Object.assign(u,{formular:"613",ausgefuelltAm:heute,antragId:id,antragNr:1}));persist();render();}};
+  g("eaForm").onclick=()=>dateiTeilen(formular,"Erster Urlaubsantrag "+jahr+".docx",DOCX_TYP,()=>{merken();
+    toast("Formular geholt. Füll es aus und leg es danach hier ab.");},"Teilen ging nicht. Tipp noch einmal auf „Formular holen“.");
+  g("eaTeil").onclick=()=>{
+    const files=dateien.map(x=>new File([x.blob],x.name,{type:x.typ}));
+    let geht=false;try{geht=!!(navigator.canShare&&navigator.share&&navigator.canShare({files}));}catch(err){}
+    const text=erstMailText(jahr,zeilen,S.absender,files.length);
+    if(navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{});
+    if(!geht)return toast("Dieses Gerät kann die Dateien nicht zusammen teilen. Häng sie in der Mail selbst an."+(navigator.clipboard?" Der Mailtext liegt in der Zwischenablage.":""));
+    const fehler=err=>{if(err&&err.name==="AbortError")return;console.warn(err);toast("Teilen ging nicht. Tipp noch einmal auf „Alles teilen“.");};
+    try{navigator.share({files}).then(()=>{merken();toast("Geteilt. Ist die Mail raus, tipp im Antrag auf „Abgeschickt? Hier tippen“.");},fehler);}catch(err){fehler(err);}};
 }
 /* Hinweis nach dem Ausfüllen als Sheet, weil er für einen Toast zu lang ist. */
 function antragFertig(anzahl){
@@ -2861,7 +3017,8 @@ function openSettings(ziel){
     },"Zurückholen","go");};
   /* Mit Zahlen (Review B8), damit klar ist, was verloren geht. */
   document.getElementById("wipe").onclick=()=>{const na=DB.orders.length,nt=DB.orders.reduce((a,o)=>a+o.days.length,0),nu=DB.urlaub.length;
-    askConfirm("Wirklich alles löschen: "+na+" "+(na===1?"Auftrag":"Aufträge")+" mit "+nt+" "+(nt===1?"Tag":"Tagen")+" und "+nu+" "+(nu===1?"Urlaub":"Urlaube")+"?"+(prev?" Auch der gesicherte Stand vom letzten Einlesen wird gelöscht.":""),()=>{DB.orders=[];DB.urlaub=[];persist();prevLoeschen();closeSheet();state.orderId=null;render();toast("Alle Daten gelöscht");});};
+    askConfirm("Wirklich alles löschen: "+na+" "+(na===1?"Auftrag":"Aufträge")+" mit "+nt+" "+(nt===1?"Tag":"Tagen")+" und "+nu+" "+(nu===1?"Urlaub":"Urlaube")+"?"+(prev?" Auch der gesicherte Stand vom letzten Einlesen wird gelöscht.":"")+" Abgelegte Dateien für den Urlaubsantrag werden auch gelöscht.",()=>{DB.orders=[];DB.urlaub=[];S.erstWeg={};persist();prevLoeschen();closeSheet();state.orderId=null;render();
+      nachweiseAlleLoeschen().then(ok=>toast(ok?"Alle Daten gelöscht":"Aufträge und Urlaube sind gelöscht. Die abgelegten Dateien für den Urlaubsantrag ließen sich nicht löschen. Versuch es noch einmal."));});};
 }
 /* Unterseite „Vertragsdaten“ (V4.4): speichert genau absender, status, vertragstage, feiertagOrt. */
 function openVertragSettings(){
@@ -3160,7 +3317,7 @@ function openHelp(){
     <div class="hsec"><div class="eb">12 · Urlaub</div>
       <p>Für Freie gibt es den Reiter <b>Urlaub</b>. Oben steht, wie viele Urlaubstage du im Jahr noch frei hast. Die Pfeile über dem Kalender blättern durch dieses und das nächste Jahr, die Zahl oben gilt für das gezeigte Jahr.</p>
       <p>Darunter steht ein Kalender. Tipp die Tage an, an denen du Urlaub willst, und dann auf <b>Als Urlaub eintragen</b>. Wochenenden und Feiertage sind grau, du kannst sie nicht antippen. Ein Feiertag kostet dich nämlich keinen Urlaubstag. Es zählen nur deutsche Feiertage: die an deinem Ort aus <b>Einstellungen › Vertragsdaten</b>, liegt er im Ausland, die bundesweiten. Tage mit einem Einsatz haben einen Rahmen. Einen eingetragenen Tag tippst du an, um ihn zu löschen.</p>
-      <p>Urlaub musst du beim ZDF beantragen, und zwar spätestens <b>6 Wochen vor dem ersten Urlaubstag</b>. Unter dem Kalender steht ein Block für alles, was noch nicht beantragt ist, mit der Frist, und darunter ein Block je Antrag. Den <b>ersten Antrag im Jahr</b> schickst du selbst mit dem Formular für den Jahresurlaub ab, weil dafür Nachweise dazugehören. Er ist Antrag 1. Danach tippst du in der App auf <b>Ja, abgeschickt</b>. Stand ein Urlaub später auch darin, tippst du auf seinen Zeitraum und dort auf <b>Schon abgeschickt?</b>.</p>
+      <p>Urlaub musst du beim ZDF beantragen, und zwar spätestens <b>6 Wochen vor dem ersten Urlaubstag</b>. Unter dem Kalender steht ein Block für alles, was noch nicht beantragt ist, mit der Frist, und darunter ein Block je Antrag. Vor dem <b>ersten Antrag im Jahr</b> ist der Kalender gesperrt, denn zu ihm gehören Nachweise. Die App fragt, wie du ihn machst. Mit <b>Mit der App vorbereiten</b> wählst du die Tage aus und tippst im Block auf <b>Ersten Antrag vorbereiten</b>. Dort holst du das Formular, in dem Name, Jahr und Zeiträume schon stehen, dazu der Fachbereich, wenn du ihn eingetragen hast. Den Rest ergänzt du selbst in der Datei. Danach legst du das fertige Formular und deine Nachweise als Foto oder PDF ab und schickst mit <b>Alles teilen</b> alles zusammen als Mail. Die abgelegten Dateien bleiben nur auf deinem Handy und stehen nicht im Backup. Hast du den ersten Antrag schon selbst geschickt und ist er genehmigt, tippst du auf <b>Schon selbst geschickt und genehmigt</b> und trägst die Tage daraus ein, damit dein Resturlaub stimmt. Der erste Antrag ist Antrag 1. Stand ein Urlaub später auch darin, tippst du auf seinen Zeitraum und dort auf <b>Schon abgeschickt? Ja, abgeschickt</b>.</p>
       <p>Für alle weiteren Urlaube tippst du auf <b>Antrag ausfüllen lassen</b>. Die App füllt das echte Formular des ZDF mit allen geplanten Urlauben des Jahres aus, die noch in keinem Antrag stehen. Die Anträge bekommen ab 2 eine Nummer, die Datei heißt zum Beispiel „Urlaubsantrag 2026 Nr 2“. Ab Antrag 2 ist die Datei ein PDF mit deiner Unterschrift. Mit <b>Antrag teilen</b> wählst du Mail an deine Teamleitung, der Text steht schon drin. Die Teamleitung unterschreibt und leitet den Antrag an Freie-Mitarbeiter-3.Kreis-Urlaub@zdf.de weiter. Ist er abgeschickt, tippst du im Block auf <b>Abgeschickt?</b>. Das gilt für den ganzen Antrag.</p>
       <p>Lehnt das ZDF einen Tag ab, tippst du im Block auf den Zeitraum und unter <b>Einen Tag herausnehmen</b> auf den Tag. Der Antrag bleibt, denn ein Tag weniger braucht keinen neuen. Einen anderen Tag tippst du danach im Kalender an, dafür füllt die App einen neuen Antrag aus. Machst du einen Urlaub nur kürzer, bleibt der Antrag auch. Kommen neue Tage dazu, fragt die App nach und setzt den Urlaub auf „Noch nicht beantragt“ zurück.</p>
       <p>Urlaub gilt nur im Kalenderjahr. Was du bis zum Jahresende nicht beantragst, <b>verfällt am 31. Dezember</b>. Die Ausnahmen stehen oben im Urlaub-Kasten unter <b>Ausnahmen</b>. Es gibt zwei Ausnahmen: Warst du ohne eigene Schuld daran gehindert, den Antrag zu stellen, holst du ihn bis zum 31. März nach. Und das ZDF kann den Urlaub aus dringenden betrieblichen oder persönlichen Gründen ins neue Jahr übertragen, das muss genehmigt werden. Dann beantragst du ihn in den ersten drei Monaten und nimmst ihn bis spätestens 30. April.</p>
